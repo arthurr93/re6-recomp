@@ -41,10 +41,12 @@ jobs:
         run: bash tools/build_ffmpeg.sh
       - name: Build APK
         env:
-          LUA_LAB: '1'
+         LUA_LAB: '0'
+         PACKAGE: 'com.re6port.g99'
+         LABEL: 'RE6 G99'
         run: bash tools/build_apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: re6port
-          path: build/re6port.apk
-          if-no-files-found: error
+         name: re6port-g99
+         path: build/re6port.apk
+         if-no-files-found: error
