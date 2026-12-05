@@ -133,19 +133,19 @@ public final class SetupActivity extends Activity {
 
     // ---- the pages ------------------------------------------------------------------------------------------------------
 
-    private String tr(String english, String simplifiedChinese) {
-        return chinese ? simplifiedChinese : english;
+    private String tr(String indonesian, String simplifiedChinese) {
+        return chinese ? simplifiedChinese : indonesian;
     }
 
     private void showPermission() {
         inBrowser = false;
-        page(tr("FILE ACCESS", "文件访问权限"),
-                tr("Allow file access in Android settings, then return here to choose your game folder.",
+        page(tr("AKSES FILE", "文件访问权限"),
+                tr("Izinkan akses semua file di pengaturan Android, lalu kembali ke sini untuk memilih folder game.",
                    "请在系统设置中开启“允许访问所有文件”，再返回此处选择游戏文件夹。"), this::showPermission);
         gameGuide();
-        Button grant = action(tr("Open permission settings", "打开权限设置"), true, v -> {
+        Button grant = action(tr("Buka pengaturan izin", "打开权限设置"), true, v -> {
             waitingAccess = true;
-            say(tr("Allow access to all files, then return here.", "开启“允许访问所有文件”后返回此处。"), GOLD);
+            say(tr("Aktifkan izin akses semua file, lalu kembali ke sini.", "开启“允许访问所有文件”后返回此处。"), GOLD);
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                         Uri.parse("package:" + getPackageName())));
@@ -153,42 +153,42 @@ public final class SetupActivity extends Activity {
                 startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
             }
         });
-        action(tr("Exit", "退出"), false, v -> finish());
+        action(tr("Keluar", "退出"), false, v -> finish());
         grant.requestFocus();
     }
 
     private void showWelcome() {
         inBrowser = false;
-        page(tr("GAME FILES", "游戏文件"),
-                tr("Choose the folder containing your extracted ExeFS and RomFS. The game reads the files in place.",
+        page(tr("FILE GAME", "游戏文件"),
+                tr("Pilih folder yang berisi ExeFS dan RomFS hasil ekstrak. Game akan membaca file langsung dari folder tersebut.",
                    "请选择包含已提取的 ExeFS 和 RomFS 的文件夹。游戏会直接从这里读取文件。"), this::showWelcome);
         gameGuide();
-        Button pick = action(tr("Choose game folder", "选择游戏文件夹"), true, v -> showBrowser(null, false));
-        action(tr("GPU driver", "GPU 驱动"), false, v -> startActivity(new Intent(this, DriverActivity.class)));
-        action(tr("Exit", "退出"), false, v -> finish());
+        Button pick = action(tr("Pilih folder game", "选择游戏文件夹"), true, v -> showBrowser(null, false));
+        action(tr("Driver GPU", "GPU 驱动"), false, v -> startActivity(new Intent(this, DriverActivity.class)));
+        action(tr("Keluar", "退出"), false, v -> finish());
         pick.requestFocus();
     }
 
     // What the game folder has to look like, and what each part is
     private void gameGuide() {
         LinearLayout cols = columns();
-        LinearLayout left = panel(cols, tr("EXAMPLE FOLDER", "游戏文件夹示例"));
+        LinearLayout left = panel(cols, tr("CONTOH STRUKTUR FOLDER", "游戏文件夹示例"));
         left.addView(tree(new String[] {
-            tr("Your game folder", "游戏文件夹"),
+            tr("Folder game kamu", "游戏文件夹"),
             "├─ exefs",
             "│    main, main.npdm",
             "│    rtld, sdk, subsdk0",
             "├─ romfs",
             "│    " + Game.ROMFS_MARKER,
             Game.UPDATE_MARKER != null ? "│    … " + Game.UPDATE_MARKER : "│    …",
-            tr("└─ DLC (optional)", "└─ DLC（可选）"),
+            tr("└─ DLC (opsional)", "└─ DLC（可选）"),
             tr("     <title ID>/romfs", "     <标题 ID>/romfs"),
         }, 0, 1, 4, 7));
-        LinearLayout right = column(cols, tr("GAME VERSION " + Game.VERSION, "游戏版本 " + Game.VERSION));
-        right.addView(notes(tr((Game.UPDATE_MARKER == null ? "Use the base game's ExeFS and RomFS, or both from the 1.0.2 update (the RomFS with the update applied).\n\n"
-                        : "Use the ExeFS from this update and the base RomFS with the update applied.\n\n")
-                        + "Setup searches the folder you choose and its subfolders. Keep each DLC’s title ID in its folder name.\n\n"
-                        + "Next, choose a writable folder for saves and settings.",
+        LinearLayout right = column(cols, tr("VERSI GAME " + Game.VERSION, "游戏版本 " + Game.VERSION));
+        right.addView(notes(tr((Game.UPDATE_MARKER == null ? "Gunakan ExeFS dan RomFS dari game dasar, atau keduanya dari update 1.0.2 (RomFS yang sudah digabung update).\n\n"
+                        : "Gunakan ExeFS dari update ini dan RomFS dasar yang sudah digabung update.\n\n")
+                        + "Aplikasi akan memindai folder yang dipilih beserta subfoldernya. Pertahankan title ID setiap DLC pada nama foldernya.\n\n"
+                        + "Selanjutnya, pilih folder yang bisa ditulis untuk menyimpan save data dan pengaturan.",
                 (Game.UPDATE_MARKER == null ? "请使用本体的 ExeFS 和 RomFS，或者都用 1.0.2 更新版的（RomFS 要合并更新）。\n\n" : "请使用此版本的 ExeFS，以及已合并此更新的完整 RomFS。\n\n")
                         + "程序会检查所选文件夹及其子文件夹。若有 DLC，请保留文件夹名称中的标题 ID。\n\n"
                         + "下一步将选择可写入的数据文件夹，用于存放存档和设置。")));
@@ -200,14 +200,14 @@ public final class SetupActivity extends Activity {
         inBrowser = true;
         browsing = dir;
         forData = data;
-        page(data ? tr("DATA FOLDER", "数据文件夹") : tr("CHOOSE YOUR GAME FOLDER", "选择游戏文件夹"),
-                data ? tr("Choose a writable folder for your saves, shader cache, log and settings.",
+        page(data ? tr("FOLDER DATA", "数据文件夹") : tr("PILIH FOLDER GAME", "选择游戏文件夹"),
+                data ? tr("Pilih folder yang bisa ditulis untuk menyimpan save data, shader cache, log, dan pengaturan.",
                           "请选择一个可写入的文件夹，用于存放存档、着色器缓存、日志和设置。")
-                     : tr("Open the folder containing ExeFS and RomFS, then select “Use this folder”.",
+                     : tr("Buka folder yang berisi ExeFS dan RomFS, lalu ketuk “Gunakan folder ini”.",
                           "打开包含 ExeFS 和 RomFS 的文件夹，然后选择“使用此文件夹”。"),
                 () -> showBrowser(dir, data));
         LinearLayout where = panel(body, null);
-        TextView path = text(dir == null ? tr("Storage", "存储设备") : dir.getPath(), 14, GOLD, true);
+        TextView path = text(dir == null ? tr("Penyimpanan", "存储设备") : dir.getPath(), 14, GOLD, true);
         path.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         where.addView(path);
         if (dir == null) {
@@ -216,7 +216,7 @@ public final class SetupActivity extends Activity {
                 if (d != null) item(where, "💾   " + volume.getDescription(this), v -> showBrowser(d, data));
             }
         } else {
-            item(where, tr("⬆   Up", "⬆   上一级"), v -> showBrowser(parentOf(dir), data));
+            item(where, tr("⬆   Kembali ke atas", "⬆   上一级"), v -> showBrowser(parentOf(dir), data));
             File[] subs = dir.listFiles(File::isDirectory);
             int n = 0;
             if (subs != null) {
@@ -227,23 +227,23 @@ public final class SetupActivity extends Activity {
                     n++;
                 }
             }
-            if (n == 0) where.addView(notes(tr("No subfolders", "没有子文件夹")));
+            if (n == 0) where.addView(notes(tr("Tidak ada subfolder", "没有子文件夹")));
         }
         Button first = null;
         if (dir != null) {
-            first = action(tr("Use this folder", "使用此文件夹"), true, v -> {
+            first = action(tr("Gunakan folder ini", "使用此文件夹"), true, v -> {
                 if (data) useDataFolder(dir);
                 else scan(dir);
             });
-            if (data) action(tr("New folder here", "新建文件夹"), false, v -> {
+            if (data) action(tr("Buat folder baru di sini", "新建文件夹"), false, v -> {
                 File fresh = new File(dir, "RE6 port");
                 for (int k = 2; fresh.exists() && !fresh.isDirectory(); k++) fresh = new File(dir, "RE6 port " + k);
                 if (fresh.isDirectory() || fresh.mkdirs()) showBrowser(fresh, true);
-                else say(tr("Could not create a folder in ", "无法在此位置新建文件夹：") + dir.getPath(), ALERT);
+                else say(tr("Tidak dapat membuat folder di ", "无法在此位置新建文件夹：") + dir.getPath(), ALERT);
             });
         }
         boolean back = found != null && found.ready();
-        action(back ? tr("Cancel", "取消") : tr("Exit", "退出"), false, v -> {
+        action(back ? tr("Batal", "取消") : tr("Keluar", "退出"), false, v -> {
             if (back) showResult();
             else finish();
         });
@@ -261,7 +261,7 @@ public final class SetupActivity extends Activity {
     // ---- the game folder ------------------------------------------------------------------------------------------------
 
     private void scan(File dir) {
-        showBusy(tr("CHECKING GAME FILES…", "正在检查游戏文件…"), dir.getPath());
+        showBusy(tr("MEMERIKSA FILE GAME…", "正在检查游戏文件…"), dir.getPath());
         new Thread(() -> {
             DumpScanner.Result r = DumpScanner.scan(dir);
             String error = null;
@@ -282,7 +282,7 @@ public final class SetupActivity extends Activity {
                     askDataFolder(dir);
                     return;
                 }
-                if (failure != null) showResult(() -> tr("Could not save the folder selection. ", "无法保存所选文件夹。") + failure, ALERT);
+                if (failure != null) showResult(() -> tr("Gagal menyimpan pilihan folder. ", "无法保存所选文件夹。") + failure, ALERT);
                 else showResult();
             });
         }, "FindGame").start();
@@ -291,26 +291,26 @@ public final class SetupActivity extends Activity {
     // The first time: the game files are fine, now where the port's own files go
     private void askDataFolder(File game) {
         inBrowser = false;
-        page(tr("SAVES AND SETTINGS", "存档和设置"),
-                tr("Game files verified. Choose where to keep your saves and settings.",
+        page(tr("SAVE DATA & PENGATURAN", "存档和设置"),
+                tr("File game terverifikasi. Pilih lokasi untuk menyimpan save data dan pengaturan.",
                    "游戏文件检查通过。请选择存放存档和设置的位置。"), () -> askDataFolder(game));
         LinearLayout cols = columns();
-        LinearLayout left = panel(cols, tr("DATA FOLDER CONTENTS", "数据文件夹内容"));
+        LinearLayout left = panel(cols, tr("ISI FOLDER DATA", "数据文件夹内容"));
         left.addView(tree(new String[] {
-            tr("Your data folder", "数据文件夹"),
-            tr("├─ save          saved game", "├─ save          游戏存档"),
-            tr("├─ save.bak      save backup", "├─ save.bak      存档备份"),
-            tr("├─ shaders       shader cache", "├─ shaders       着色器缓存"),
+            tr("Folder data kamu", "数据文件夹"),
+            tr("├─ save          save data game", "├─ save          游戏存档"),
+            tr("├─ save.bak      cadangan save", "├─ save.bak      存档备份"),
+            tr("├─ shaders       cache shader", "├─ shaders       着色器缓存"),
             "├─ log.txt",
-            tr("└─ mhr.ini       settings", "└─ mhr.ini       设置"),
+            tr("└─ mhr.ini       pengaturan", "└─ mhr.ini       设置"),
         }, 0));
-        LinearLayout right = column(cols, tr("WHERE TO KEEP SAVES", "存放位置"));
-        right.addView(notes(tr("A separate data folder makes saves easier to back up and lets you keep game files on a read-only card. "
-                        + "You can also use the game folder if it is writable.",
+        LinearLayout right = column(cols, tr("LOKASI PENYIMPANAN SAVE", "存放位置"));
+        right.addView(notes(tr("Folder data terpisah memudahkan pencadangan save dan memungkinkan file game disimpan di kartu memori read-only. "
+                        + "Kamu juga bisa memakai folder game langsung jika bisa ditulis.",
                 "单独存放便于备份存档，游戏文件也可以放在只读存储卡上。如果游戏文件夹可写，也可以将两者放在一起。")));
         say("✓  " + game.getPath(), GOOD);
-        Button other = action(tr("Choose data folder", "选择数据文件夹"), true, v -> showBrowser(game.getParentFile(), true));
-        action(tr("Use the game folder", "使用游戏文件夹"), false, v -> useDataFolder(game));
+        Button other = action(tr("Pilih folder data", "选择数据文件夹"), true, v -> showBrowser(game.getParentFile(), true));
+        action(tr("Gunakan folder game", "使用游戏文件夹"), false, v -> useDataFolder(game));
         other.requestFocus();
     }
 
@@ -319,15 +319,15 @@ public final class SetupActivity extends Activity {
     private void useDataFolder(File dir) {
         File old = saved(DATA_FILE);
         if (old != null && (sameFolder(old, dir) || !old.isDirectory())) old = null;
-        showBusy(old != null ? tr("COPYING SAVES…", "正在复制存档…") : tr("SETTING UP…", "正在设置…"), dir.getPath());
+        showBusy(old != null ? tr("MENYALIN SAVE DATA…", "正在复制存档…") : tr("MENYIAPKAN…", "正在设置…"), dir.getPath());
         final File from = old;
         final DumpScanner.Result r = found;
         new Thread(() -> {
             String error = null;
             Supplier<String> note = null;
             try {
-                if (r == null || !r.ready()) throw new IOException(tr("Choose a valid game folder first.", "请先选择有效的游戏文件夹。"));
-                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException(tr("Could not create the folder.", "无法创建文件夹。"));
+                if (r == null || !r.ready()) throw new IOException(tr("Pilih folder game yang valid terlebih dahulu.", "请先选择有效的游戏文件夹。"));
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException(tr("Tidak dapat membuat folder.", "无法创建文件夹。"));
                 if (from != null) note = copyPortFiles(from, dir, r);
                 DumpScanner.writePaths(dir, r);
                 write(DATA_FILE, dir);
@@ -337,7 +337,7 @@ public final class SetupActivity extends Activity {
             String failure = error;
             Supplier<String> done = note;
             runOnUiThread(() -> {
-                if (failure != null) showResult(() -> tr("Could not use ", "无法使用文件夹 ") + dir + " — " + failure, ALERT);
+                if (failure != null) showResult(() -> tr("Tidak dapat menggunakan folder ", "无法使用文件夹 ") + dir + " — " + failure, ALERT);
                 else showResult(done, GOLD);
             });
         }, "DataFolder").start();
@@ -347,7 +347,7 @@ public final class SetupActivity extends Activity {
     // A folder that already has saves keeps them: nothing is copied over them.
     private Supplier<String> copyPortFiles(File from, File to, DumpScanner.Result r) throws IOException {
         if (new File(to, "save").isDirectory())
-            return () -> tr("Using the saves already in ", "已使用这里的现有存档：") + to;
+            return () -> tr("Menggunakan save data yang sudah ada di ", "已使用这里的现有存档：") + to;
         List<String> game = new ArrayList<>();
         game.add(r.exefs);
         game.add(r.romfs);
@@ -363,7 +363,7 @@ public final class SetupActivity extends Activity {
             copied++;
         }
         return copied == 0 ? null
-                : () -> tr("Saves and settings copied. The originals are in ", "存档和设置已复制。原文件仍位于 ") + from;
+                : () -> tr("Save data dan pengaturan berhasil disalin. File asli tetap berada di ", "存档和设置已复制。原文件仍位于 ") + from;
     }
 
     // Is this a game folder, or one with game files somewhere inside?
@@ -403,48 +403,48 @@ public final class SetupActivity extends Activity {
         boolean dataOk = data != null && data.isDirectory();
         boolean ready = r.ready() && dataOk;
         page(Game.NAME.toUpperCase(java.util.Locale.ROOT),
-                ready ? tr("Ready to start.", "可以启动游戏。") : tr("Check the items marked below.", "请检查下方标记的项目。"),
+                ready ? tr("Siap dimainkan.", "可以启动游戏。") : tr("Periksa bagian yang ditandai di bawah ini.", "请检查下方标记的项目。"),
                 () -> showResult(message, color));
         LinearLayout cols = columns();
 
-        LinearLayout left = panel(cols, tr("GAME FOLDER", "游戏文件夹"));
-        left.addView(pathLine(game != null ? game.getPath() : tr("None selected", "尚未选择")));
-        left.addView(check(r.exefs != null, r.exefs != null ? tr("Game version ", "游戏版本 ") + Game.VERSIONS[Math.max(r.exefsVersion, 0)]
+        LinearLayout left = panel(cols, tr("FOLDER GAME", "游戏文件夹"));
+        left.addView(pathLine(game != null ? game.getPath() : tr("Belum dipilih", "尚未选择")));
+        left.addView(check(r.exefs != null, r.exefs != null ? tr("Versi game ", "游戏版本 ") + Game.VERSIONS[Math.max(r.exefsVersion, 0)]
                 : r.exefsProblem != null ? r.exefsProblem.text(chinese)
-                : tr("ExeFS not found. Look for the folder with main and main.npdm.", "未找到 ExeFS。请检查是否包含 main 和 main.npdm。")));
-        left.addView(check(r.romfs != null, r.romfs != null ? tr("Game RomFS", "游戏 RomFS")
-                : r.romfsProblem != null ? r.romfsProblem.text(chinese) : tr("RomFS not found.", "未找到 RomFS。")));
+                : tr("ExeFS tidak ditemukan. Cari folder yang berisi main dan main.npdm.", "未找到 ExeFS。请检查是否包含 main 和 main.npdm。")));
+        left.addView(check(r.romfs != null, r.romfs != null ? tr("RomFS Game", "游戏 RomFS")
+                : r.romfsProblem != null ? r.romfsProblem.text(chinese) : tr("RomFS tidak ditemukan.", "未找到 RomFS。")));
         if (Game.DLC_MARKER != null) {
-            left.addView(r.dlc.isEmpty() ? line(tr("·  No DLC (optional)", "·  未找到 DLC（可选）"), DIM)
+            left.addView(r.dlc.isEmpty() ? line(tr("·  Tidak ada DLC (opsional)", "·  未找到 DLC（可选）"), DIM)
                     : check(true, r.dlc.size() + tr(" DLC", " 个 DLC")));
             if (r.unknownDlc > 0)
-                left.addView(line("·  " + r.unknownDlc + tr(" DLC skipped. Keep the title ID in each folder name.",
+                left.addView(line("·  " + r.unknownDlc + tr(" DLC dilewati. Pertahankan title ID di setiap nama folder.",
                         " 个 DLC 已跳过。请保留文件夹名称中的标题 ID。"), DIM));
         }
 
-        LinearLayout right = panel(cols, tr("DATA FOLDER", "数据文件夹"));
-        right.addView(pathLine(dataOk ? data.getPath() : tr("None selected", "尚未选择")));
+        LinearLayout right = panel(cols, tr("FOLDER DATA", "数据文件夹"));
+        right.addView(pathLine(dataOk ? data.getPath() : tr("Belum dipilih", "尚未选择")));
         if (dataOk) {
             boolean same = game != null && sameFolder(game, data);
-            right.addView(check(true, same ? tr("Saves, cache and log alongside game files", "存档、缓存和日志与游戏文件一起存放")
-                    : tr("Saves, cache and log", "存档、缓存和日志")));
-            right.addView(line(new File(data, "save").isDirectory() ? tr("·  Has saves", "·  已有存档")
-                    : tr("·  No saves yet", "·  暂无存档"), DIM));
+            right.addView(check(true, same ? tr("Save data, cache, dan log digabung dengan file game", "存档、缓存和日志与游戏文件一起存放")
+                    : tr("Save data, cache, dan log", "存档、缓存和日志")));
+            right.addView(line(new File(data, "save").isDirectory() ? tr("·  Save data tersedia", "·  已有存档")
+                    : tr("·  Belum ada save data", "·  暂无存档"), DIM));
         } else {
-            right.addView(check(false, tr("Choose a folder for saves.", "请选择存档的存放位置。")));
+            right.addView(check(false, tr("Pilih folder untuk menyimpan save data.", "请选择存档的存放位置。")));
         }
 
         Button first = null;
-        if (ready) first = action(tr("Start game", "启动游戏"), true, v -> startGame());
-        Button changeGame = action(r.ready() ? tr("Game folder", "游戏文件夹") : tr("Choose game folder", "选择游戏文件夹"), !r.ready(),
+        if (ready) first = action(tr("Mulai game", "启动游戏"), true, v -> startGame());
+        Button changeGame = action(r.ready() ? tr("Folder game", "游戏文件夹") : tr("Pilih folder game", "选择游戏文件夹"), !r.ready(),
                 v -> showBrowser(game != null && game.isDirectory() ? game : null, false));
         if (first == null && !r.ready()) first = changeGame;
         if (r.ready()) {
-            Button changeData = action(dataOk ? tr("Data folder", "数据文件夹") : tr("Choose data folder", "选择数据文件夹"), !dataOk,
+            Button changeData = action(dataOk ? tr("Folder data", "数据文件夹") : tr("Pilih folder data", "选择数据文件夹"), !dataOk,
                     v -> showBrowser(dataOk ? data : null, true));
             if (first == null) first = changeData;
         }
-        action(tr("GPU driver", "GPU 驱动"), false, v -> startActivity(new Intent(this, DriverActivity.class)));
+        action(tr("Driver GPU", "GPU 驱动"), false, v -> startActivity(new Intent(this, DriverActivity.class)));
         if (message != null) say(message.get(), color);
         first.requestFocus();
     }
@@ -456,7 +456,7 @@ public final class SetupActivity extends Activity {
             SharedPreferences prefs = getPreferences(MODE_PRIVATE);
             if (!prefs.getBoolean(migration, false)) {
                 if (!new Ini(data).removeSystemMemoryOverride()) {
-                    showResult(() -> tr("Could not update TU_DEBUG in ", "无法更新 TU_DEBUG，文件为 ") + new File(data, Ini.NAME), ALERT);
+                    showResult(() -> tr("Gagal memperbarui TU_DEBUG di ", "无法更新 TU_DEBUG，文件为 ") + new File(data, Ini.NAME), ALERT);
                     return;
                 }
                 prefs.edit().putBoolean(migration, true).apply();
@@ -465,7 +465,7 @@ public final class SetupActivity extends Activity {
                 ModFiles.prepareForLaunch(data);
             } catch (IOException e) {
                 showResult();
-                android.widget.Toast.makeText(this, tr("Could not prepare PC mod patches: ", "无法准备 PC MOD 补丁：") + e.getMessage(),
+                android.widget.Toast.makeText(this, tr("Gagal menyiapkan patch mod PC: ", "无法准备 PC MOD 补丁：") + e.getMessage(),
                         android.widget.Toast.LENGTH_LONG).show();
                 return;
             }
@@ -537,13 +537,13 @@ public final class SetupActivity extends Activity {
         if (redraw != null) {
             Button language = new Button(this);
             language.setAllCaps(false);
-            language.setText("⚙  Language / 语言");
+            language.setText("⚙  Bahasa / 语言");
             language.setTextColor(CREAM);
             language.setPadding(dp(12), 0, dp(12), 0);
             language.setMinHeight(dp(48));
             language.setBackground(states(BRONZE, LIT, 1, 6));
             language.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("Language / 语言")
+                    .setTitle("Bahasa / 语言")
                     .setSingleChoiceItems(SettingsMenu.LANGUAGES, chinese ? 1 : 0, (dialog, choice) -> {
                         dialog.dismiss();
                         if (chinese == (choice == 1)) return;
