@@ -1,35 +1,26 @@
 #!/usr/bin/env bash
-# Compiles the APK (start screen in Java + NativeActivity with libnier.so and libnnsdk.so) into build/re6port.apk.
-# Needs: Android SDK with NDK 28.2.13676358, build-tools 35.0.0 and platform android-33; a JDK (11+); cmake; python3;
-# zip. Run tools/setup.sh once first (third-party sources).
-#
-# Signing: by default the Android debug keystore (~/.android/debug.keystore, created if missing). For your own release
-# key: KEYSTORE=<file> KS_PASS=<password> [KEY_ALIAS=<alias>] tools/build_apk.sh
-# RELEASE=1: the build for players (the release workflow): -O3 without debug info, unused code and duplicate functions
-# dropped, symbols stripped, and an APK that isn't debuggable (ART runs a debuggable app's Java slower). Without it,
-# RelWithDebInfo and a debuggable APK, for testing.
-# PACKAGE=<name>: the same app under another package name (with LABEL=<name on the home screen>). Some phones give a
-# benchmark's package the most CPU and GPU clock (com.antutu.ABenchMark, com.ludashi.benchmark), so the release has
-# those too. The Java classes keep their own package, only what Android sees changes; each one installs next to the
-# others with its own settings and drivers.
-# Compila la APK. Firma con la clave de depuración de Android salvo que se pase KEYSTORE.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
-NDK="${NDK_DIR:-$SDK/ndk/28.2.13676358}"  # this exact NDK (ANDROID_NDK_HOME often points to another)
+NDK="${NDK_DIR:-$SDK/ndk/28.2.13676358}"
 BT="$SDK/build-tools/35.0.0"
 JAR="$SDK/platforms/android-33/android.jar"
-RELEASE="${RELEASE:-0}"
+
+RELEASE="${RELEASE:-1}"
 if [ "$RELEASE" = 1 ]; then
-  BUILD_TYPE=Release BUILD="$ROOT/build/android-release" DEBUG_FLAG=""
+  BUILD_TYPE=Release
+  BUILD="$ROOT/build/android-release"
+  DEBUG_FLAG=""
 else
-  BUILD_TYPE=RelWithDebInfo BUILD="$ROOT/build/android" DEBUG_FLAG="--debug-mode"
+  BUILD_TYPE=RelWithDebInfo
+  BUILD="$ROOT/build/android"
+  DEBUG_FLAG="--debug-mode"
 fi
+
 STAGE="$ROOT/build/apk"
 APK="${APK_OUT:-$ROOT/build/re6port.apk}"
 PACKAGE="${PACKAGE:-}"
-# LUA_LAB=1: with the Lua runtime for mods (Lua, Dear ImGui, FreeType and JSON fetched by CMake; the releases have it)
 LUA_LAB="${LUA_LAB:-0}"
 JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN 2> /dev/null || echo 4)}"
 
@@ -38,11 +29,16 @@ for need in "$NDK/build/cmake/android.toolchain.cmake" "$BT/aapt2" "$JAR"; do
 done
 [ -d "$ROOT/third_party/sirit" ] || { echo "run tools/setup.sh first" >&2; exit 1; }
 
+G99_FLAGS="-O3 -march=armv8.2-a+fp16+dotprod+lse+rcpc+crc+crypto -mtune=cortex-a76 -ffp-contract=fast -DNDEBUG"
+
 mkdir -p "$BUILD"
 cmake -S "$ROOT/runtime" -B "$BUILD" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+  -DCMAKE_C_FLAGS_RELEASE="$G99_FLAGS" \
+  -DCMAKE_CXX_FLAGS_RELEASE="$G99_FLAGS" \
   -DMHRISE_LUA_DEBUG="$LUA_LAB" \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_NDK="$NDK" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-30 -DANDROID_STL=c++_static > /dev/null
+
 if ! cmake --build "$BUILD" -j"$JOBS" > "$BUILD/build.log" 2>&1; then
   grep -E "error" "$BUILD/build.log" >&2 || tail -40 "$BUILD/build.log" >&2
   echo "build failed (full log: $BUILD/build.log)" >&2
@@ -51,39 +47,42 @@ fi
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/lib/arm64-v8a" "$STAGE/classes"
-# Start screen (SetupActivity: find the user's game files, then start): javac + d8 into classes.dex.
+
 python3 "$ROOT/tools/mod_archive_dependency.py" "$STAGE"
-# (arrays, not $(find ...): the checkout's path may have spaces)
 JAVA_SRC=(); while IFS= read -r -d '' f; do JAVA_SRC+=("$f"); done < <(find "$ROOT/android/java" -name '*.java' -print0)
 javac -Xlint:-options --release 11 -encoding UTF-8 -classpath "$JAR:$STAGE/mod-archive.jar" -d "$STAGE/classes" "${JAVA_SRC[@]}"
 CLASSES=(); while IFS= read -r -d '' f; do CLASSES+=("$f"); done < <(find "$STAGE/classes" -name '*.class' -print0)
 "$BT/d8" --release --min-api 30 --lib "$JAR" --output "$STAGE" "$STAGE/mod-archive.jar" "${CLASSES[@]}"
+
 cp "$BUILD/libnier.so" "$BUILD/libnnsdk.so" "$STAGE/lib/arm64-v8a/"
-# libadrenotools' hooks (a driver of the user's own, runtime/src/nnsdk/nvn/driver.h): they must be in nativeLibraryDir.
 find "$BUILD/adrenotools" -name 'lib*hook*.so' -exec cp {} "$STAGE/lib/arm64-v8a/" \;
+
 NOTICE_ARGS=()
 if [ "$LUA_LAB" = 1 ]; then NOTICE_ARGS+=("$BUILD/_deps"); fi
 python3 "$ROOT/tools/apk_notices.py" "$STAGE/assets/licenses" ${NOTICE_ARGS[@]+"${NOTICE_ARGS[@]}"}
-# How the app knows it has the Lua runtime (GameActivity.luaBuild)
+
 if [ "$LUA_LAB" = 1 ]; then echo 1 > "$STAGE/assets/lua_build"; fi
-# The Citrus curves for Steam saves (SaveData.java)
 cp "$ROOT/android/assets/citrus_curves.bin" "$STAGE/assets/"
+
 "$BT/aapt2" compile --dir "$ROOT/android/res" -o "$STAGE/res.zip"
-MANIFEST="$ROOT/android/AndroidManifest.xml" RENAME=()
+MANIFEST="$ROOT/android/AndroidManifest.xml"
+RENAME=()
 if [ -n "$PACKAGE" ]; then
   MANIFEST="$STAGE/AndroidManifest.xml"
   sed "s|android:label=\"RE6 port\"|android:label=\"${LABEL:-RE6 port ($PACKAGE)}\"|" \
     "$ROOT/android/AndroidManifest.xml" > "$MANIFEST"
   RENAME=(--rename-manifest-package "$PACKAGE")
 fi
-# DEV_SHOW_WHEN_LOCKED=1 (dev builds only, tools/re6_dev.sh): the start screen and the game show over the lock screen
-# and turn the screen on, so a test run works with the tablet locked. Only the staged copy of the manifest changes.
+
 if [ "${DEV_SHOW_WHEN_LOCKED:-0}" = 1 ]; then
-  if [ "$MANIFEST" = "$ROOT/android/AndroidManifest.xml" ]; then cp "$MANIFEST" "$STAGE/AndroidManifest.xml"; MANIFEST="$STAGE/AndroidManifest.xml"; fi
+  if [ "$MANIFEST" = "$ROOT/android/AndroidManifest.xml" ]; then
+    cp "$MANIFEST" "$STAGE/AndroidManifest.xml"; MANIFEST="$STAGE/AndroidManifest.xml"
+  fi
   sed -i.bak -e 's|android:name=".SetupActivity"|android:name=".SetupActivity" android:showWhenLocked="true" android:turnScreenOn="true"|' \
     -e 's|android:name=".GameActivity"|android:name=".GameActivity" android:showWhenLocked="true" android:turnScreenOn="true"|' "$MANIFEST"
   rm -f "$MANIFEST.bak"
 fi
+
 "$BT/aapt2" link --manifest "$MANIFEST" -I "$JAR" -R "$STAGE/res.zip" --auto-add-overlay \
   ${RENAME[@]+"${RENAME[@]}"} $DEBUG_FLAG -o "$STAGE/base.apk"
 (cd "$STAGE" && zip -q -r base.apk lib classes.dex assets)
@@ -101,4 +100,5 @@ else
   fi
   "$BT/apksigner" sign --ks "$DEBUG_KS" --ks-pass pass:android --key-pass pass:android --out "$APK" "$STAGE/aligned.apk"
 fi
+
 echo "$APK"
